@@ -540,10 +540,14 @@ export function buildCouple(scene, config) {
   group.add(boy.root);
   group.add(girl.root);
 
-  // Anchor markers for floating UI badges ("• Akash" & "please say yes 🥺")
+  // Anchor markers for floating UI badges ("• Akash", "• Anni" & "please say yes 🥺")
   const boyNameAnchor = new THREE.Object3D();
   boyNameAnchor.position.set(0, 0.48, 0);
   boy.head.add(boyNameAnchor);
+
+  const girlNameAnchor = new THREE.Object3D();
+  girlNameAnchor.position.set(0, 0.46, 0);
+  girl.head.add(girlNameAnchor);
 
   const boyBubbleAnchor = new THREE.Object3D();
   boyBubbleAnchor.position.set(0, 0.72, 0);
@@ -722,6 +726,7 @@ export function buildCouple(scene, config) {
     boy,
     girl,
     boyNameAnchor,
+    girlNameAnchor,
     boyBubbleAnchor,
     applyPose,
     updateColors(nextConfig) {

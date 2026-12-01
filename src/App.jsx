@@ -57,6 +57,7 @@ export default function App() {
   const containerRef = useRef(null);
   const sceneRef = useRef(null);
   const nameTagRef = useRef(null);
+  const girlNameTagRef = useRef(null);
   const speechBubbleRef = useRef(null);
   const autoOpenTimerRef = useRef(null);
   const autoReturnTimerRef = useRef(null);
@@ -104,13 +105,21 @@ export default function App() {
     if (!containerRef.current) return;
 
     const scene = new MuseumScene(containerRef.current, configRef.current, {
-      onAnchorsUpdate: (namePos, bubblePos) => {
+      onAnchorsUpdate: (namePos, bubblePos, girlNamePos) => {
         if (nameTagRef.current) {
           if (namePos.visible) {
             nameTagRef.current.style.opacity = '1';
             nameTagRef.current.style.transform = `translate3d(${namePos.x}px, ${namePos.y}px, 0) translate(-50%, -100%)`;
           } else {
             nameTagRef.current.style.opacity = '0';
+          }
+        }
+        if (girlNameTagRef.current && girlNamePos) {
+          if (girlNamePos.visible) {
+            girlNameTagRef.current.style.opacity = '1';
+            girlNameTagRef.current.style.transform = `translate3d(${girlNamePos.x}px, ${girlNamePos.y}px, 0) translate(-50%, -100%)`;
+          } else {
+            girlNameTagRef.current.style.opacity = '0';
           }
         }
         if (speechBubbleRef.current) {
@@ -281,12 +290,18 @@ export default function App() {
         className={`museum-canvas-wrap ${stage === 'entry' ? 'is-blurred' : ''}`}
       />
 
-      {/* Floating 3D-tracked Name Tag ("• Theo") */}
+      {/* Floating 3D-tracked Name Tags ("• Akash" & "• Anni") */}
       {stage !== 'entry' && !proposalOpen && (
-        <div ref={nameTagRef} className="floating-name-tag">
-          <span className="status-dot" />
-          <span>{config.fromName}</span>
-        </div>
+        <>
+          <div ref={nameTagRef} className="floating-name-tag">
+            <span className="status-dot" />
+            <span>{config.fromName}</span>
+          </div>
+          <div ref={girlNameTagRef} className="floating-name-tag">
+            <span className="status-dot status-dot-pink" />
+            <span>{config.girlTagName || 'Anni'}</span>
+          </div>
+        </>
       )}
 
       {/* Floating 3D-tracked Speech Bubble ("please say yes 🥺") while kneeling! */}

@@ -499,11 +499,12 @@ export class MuseumScene {
 
     this.renderer.render(this.scene, this.camera);
 
-    // Report 2D screen anchor positions for razor-sharp floating "• Theo" tag & speech bubble
+    // Report 2D screen anchor positions for razor-sharp floating "• Akash", "• Anni" tags & speech bubble
     if (this.callbacks.onAnchorsUpdate && this.stage !== 'entry') {
       const namePos = this.projectToScreen(this.couple.boyNameAnchor);
       const bubblePos = this.projectToScreen(this.couple.boyBubbleAnchor);
-      this.callbacks.onAnchorsUpdate(namePos, bubblePos);
+      const girlNamePos = this.projectToScreen(this.couple.girlNameAnchor);
+      this.callbacks.onAnchorsUpdate(namePos, bubblePos, girlNamePos);
     }
   };
 

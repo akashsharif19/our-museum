@@ -197,6 +197,11 @@ body,
   box-shadow: 0 0 8px rgba(110, 231, 183, 0.85);
 }
 
+.status-dot-pink {
+  background: #f48aa5;
+  box-shadow: 0 0 8px rgba(244, 138, 165, 0.85);
+}
+
 .floating-speech-bubble {
   position: fixed;
   top: 0;

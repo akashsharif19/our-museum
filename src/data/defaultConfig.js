@@ -2,6 +2,7 @@ export const DEFAULT_CONFIG = {
   museumTitle: 'Our Museum',
   fromName: 'Akash',
   toName: 'Maria',
+  girlTagName: 'Anni',
   plaqueTitle: 'For Maria',
   plaqueText:
     'Every mile between us only made every moment together feel like art. I built this quiet gallery so we can always walk through our favorite memories hand in hand — and I saved one last surprise at the end of the hall.',
@@ -117,7 +118,7 @@ export const DEFAULT_CONFIG = {
   ],
 };
 
-const STORAGE_KEY = 'our-museum-config-v6';
+const STORAGE_KEY = 'our-museum-config-v7';
 
 export function loadConfig() {
   try {
