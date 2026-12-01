@@ -694,9 +694,9 @@ export function createProposalScreenController() {
 
       // Question text
       ctx.fillStyle = '#241f1d';
-      ctx.font = '500 58px "Cormorant Garamond", Georgia, serif';
+      ctx.font = '500 50px "Cormorant Garamond", Georgia, serif';
       ctx.textAlign = 'center';
-      ctx.fillText(question || 'Will you marry me? 🥺❤️', 640, 385);
+      ctx.fillText(question || 'Can we stop fighting and hug? 🥺❤️', 640, 385);
 
       if (noCount > 0 && Array.isArray(noPrompts) && noPrompts.length > 0) {
         const prompt = noPrompts[Math.min(noCount - 1, noPrompts.length - 1)];

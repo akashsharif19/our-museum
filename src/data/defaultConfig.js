@@ -5,7 +5,7 @@ export const DEFAULT_CONFIG = {
   plaqueTitle: 'For Maria',
   plaqueText:
     'Every mile between us only made every moment together feel like art. I built this quiet gallery so we can always walk through our favorite memories hand in hand — and I saved one last surprise at the end of the hall.',
-  proposalQuestion: 'Will you marry me? 🥺❤️',
+  proposalQuestion: 'Can we stop fighting and hug? 🥺❤️',
   speechBubbleText: 'please say yes 🥺',
   noPrompts: [
     'are you sure? 👀',
@@ -115,7 +115,7 @@ export const DEFAULT_CONFIG = {
   ],
 };
 
-const STORAGE_KEY = 'our-museum-config-v3';
+const STORAGE_KEY = 'our-museum-config-v4';
 
 export function loadConfig() {
   try {
