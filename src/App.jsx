@@ -8,6 +8,7 @@ import {
   Sparkles,
   RotateCcw,
   Heart,
+  Music,
 } from 'lucide-react';
 import { loadConfig, saveConfig, resetStoredConfig } from './data/defaultConfig';
 import { MuseumScene } from './scene/MuseumScene';
@@ -85,6 +86,11 @@ export default function App() {
       sceneRef.current.updateProposalScreen({ accepted, noCount });
     }
   }, [config, accepted, noCount]);
+
+  // Preload YouTube IFrame API so "Perfect - Ed Sheeran" starts instantly on Enter click
+  useEffect(() => {
+    audioEngine.preload();
+  }, []);
 
   // Listen to fullscreen changes
   useEffect(() => {
@@ -309,6 +315,16 @@ export default function App() {
       {/* Minimal In-Gallery HUD */}
       {stage !== 'entry' && !proposalOpen && (
         <>
+          <button
+            type="button"
+            className={`hud-music-badge ${musicOn ? 'is-playing' : ''}`}
+            onClick={handleToggleMusic}
+            title={musicOn ? 'Pause Ed Sheeran - Perfect' : 'Play Ed Sheeran - Perfect'}
+          >
+            <Music size={14} className="hud-music-icon" />
+            <span>Perfect — Ed Sheeran</span>
+          </button>
+
           <div className="hud-top-right">
             <button
               type="button"

@@ -1,36 +1,45 @@
-// Soft romantic ambient piano & chime synthesizer using Web Audio API
-// Zero external dependencies, works 100% offline.
+// Background music controller:
+// 1. Primary: Official YouTube IFrame Player streaming "Ed Sheeran - Perfect"
+//    (starts cleanly on user's "Enter" click gesture, loops automatically).
+// 2. Fallback: Soft Web Audio API 6/8 acoustic piano/guitar arrangement in Ab major
+//    if YouTube is blocked/unavailable on the viewer's network.
 
-class RomanticAudioEngine {
+const YT_VIDEO_IDS = ['2Vv-BfVoq4g', 'cNGjD0VG4R8'];
+
+class PerfectMusicEngine {
   constructor() {
     this.ctx = null;
     this.masterGain = null;
     this.isPlaying = false;
-    this.timer = null;
-    this.step = 0;
+    this.wantPlay = false;
 
-    // Gentle romantic progression: Fmaj7 -> Dm9 -> Bbmaj7 -> Csus4/C
+    // YouTube IFrame player state
+    this.ytPlayer = null;
+    this.ytReady = false;
+    this.ytPlaying = false;
+    this.ytVideoIndex = 0;
+    this.ytApiPromise = null;
+    this.fallbackCheckTimer = null;
+
+    // Web Audio fallback state (Ab major 6/8 progression: Ab -> Fm -> Db -> Eb)
+    this.synthTimer = null;
+    this.synthStep = 0;
     this.chords = [
-      [174.61, 220.0, 261.63, 329.63, 440.0], // Fmaj7
-      [146.83, 220.0, 261.63, 329.63, 349.23], // Dm9
-      [116.54, 174.61, 220.0, 293.66, 349.23], // Bbmaj7
-      [130.81, 196.0, 261.63, 329.63, 392.0], // Cmaj
+      [207.65, 261.63, 311.13, 415.3], // Ab
+      [174.61, 207.65, 261.63, 349.23], // Fm
+      [138.59, 174.61, 207.65, 277.18], // Db
+      [155.56, 196.0, 233.08, 311.13], // Eb
     ];
-    this.melody = [
-      523.25, 659.25, 587.33, 523.25,
-      440.0, 523.25, 587.33, 440.0,
-      587.33, 698.46, 659.25, 587.33,
-      523.25, 392.0, 440.0, 523.25,
-    ];
+    this.arpeggioPattern = [0, 1, 2, 3, 2, 1];
   }
 
-  ensureContext() {
+  ensureAudioContext() {
     if (!this.ctx) {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (!AudioCtx) return false;
       this.ctx = new AudioCtx();
       this.masterGain = this.ctx.createGain();
-      this.masterGain.gain.value = 0.22;
+      this.masterGain.gain.value = 0.2;
       this.masterGain.connect(this.ctx.destination);
     }
     if (this.ctx.state === 'suspended') {
@@ -39,55 +48,148 @@ class RomanticAudioEngine {
     return true;
   }
 
-  playNote(freq, startOffset, duration, volume = 0.08, type = 'sine') {
-    if (!this.ctx || !this.masterGain) return;
-    const now = this.ctx.currentTime + startOffset;
-    const osc = this.ctx.createOscillator();
-    const osc2 = this.ctx.createOscillator();
-    const gain = this.ctx.createGain();
-    const filter = this.ctx.createBiquadFilter();
+  loadYouTubeAPI() {
+    if (window.YT && window.YT.Player) {
+      return Promise.resolve(window.YT);
+    }
+    if (this.ytApiPromise) return this.ytApiPromise;
 
-    osc.type = type;
-    osc.frequency.setValueAtTime(freq, now);
-    osc2.type = 'triangle';
-    osc2.frequency.setValueAtTime(freq * 2, now);
+    this.ytApiPromise = new Promise((resolve, reject) => {
+      const prevReady = window.onYouTubeIframeAPIReady;
+      window.onYouTubeIframeAPIReady = () => {
+        if (prevReady) prevReady();
+        resolve(window.YT);
+      };
 
-    filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(1400, now);
+      const script = document.createElement('script');
+      script.src = 'https://www.youtube.com/iframe_api';
+      script.async = true;
+      script.onerror = () => reject(new Error('YouTube API failed to load'));
+      document.head.appendChild(script);
+    });
 
-    const subGain = this.ctx.createGain();
-    subGain.gain.value = 0.14;
+    return this.ytApiPromise;
+  }
 
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(volume, now + 0.06);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+  ensureYTContainer() {
+    let el = document.getElementById('yt-perfect-bg-host');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'yt-perfect-bg-host';
+      el.style.cssText =
+        'position:fixed;width:2px;height:2px;bottom:0;left:0;opacity:0.001;pointer-events:none;overflow:hidden;z-index:-1;';
+      const inner = document.createElement('div');
+      inner.id = 'yt-perfect-player';
+      el.appendChild(inner);
+      document.body.appendChild(el);
+    }
+    return el;
+  }
 
-    osc.connect(filter);
-    osc2.connect(subGain);
-    subGain.connect(filter);
-    filter.connect(gain);
-    gain.connect(this.masterGain);
+  async initYouTubePlayer() {
+    this.ensureYTContainer();
+    try {
+      const YT = await this.loadYouTubeAPI();
+      if (this.ytPlayer) return;
 
-    osc.start(now);
-    osc2.start(now);
-    osc.stop(now + duration + 0.05);
-    osc2.stop(now + duration + 0.05);
+      const videoId = YT_VIDEO_IDS[this.ytVideoIndex];
+      this.ytPlayer = new YT.Player('yt-perfect-player', {
+        height: '2',
+        width: '2',
+        videoId,
+        playerVars: {
+          autoplay: 1,
+          controls: 0,
+          disablekb: 1,
+          fs: 0,
+          loop: 1,
+          playlist: videoId,
+          playsinline: 1,
+          rel: 0,
+          modestbranding: 1,
+          origin: window.location.origin,
+        },
+        events: {
+          onReady: (e) => {
+            this.ytReady = true;
+            e.target.setVolume(78);
+            if (this.wantPlay) {
+              e.target.unMute();
+              e.target.playVideo();
+            }
+          },
+          onStateChange: (e) => {
+            if (e.data === window.YT.PlayerState.PLAYING) {
+              this.ytPlaying = true;
+              clearTimeout(this.fallbackCheckTimer);
+              this.stopSynthFallback();
+            } else if (e.data === window.YT.PlayerState.ENDED && this.wantPlay) {
+              e.target.seekTo(0);
+              e.target.playVideo();
+            }
+          },
+          onError: () => {
+            // Try backup official/lyric video ID first, otherwise use synth fallback
+            if (this.ytVideoIndex + 1 < YT_VIDEO_IDS.length && this.ytPlayer) {
+              this.ytVideoIndex += 1;
+              const nextId = YT_VIDEO_IDS[this.ytVideoIndex];
+              this.ytPlayer.loadVideoById({ videoId: nextId });
+            } else if (this.wantPlay) {
+              this.startSynthFallback();
+            }
+          },
+        },
+      });
+    } catch {
+      if (this.wantPlay) {
+        this.startSynthFallback();
+      }
+    }
+  }
+
+  preload() {
+    this.loadYouTubeAPI().catch(() => {});
   }
 
   start() {
-    if (this.isPlaying) return;
-    if (!this.ensureContext()) return;
+    this.wantPlay = true;
     this.isPlaying = true;
-    this.tick();
-    this.timer = window.setInterval(() => this.tick(), 950);
+
+    if (this.ytPlayer && this.ytReady) {
+      try {
+        this.ytPlayer.unMute();
+        this.ytPlayer.setVolume(78);
+        this.ytPlayer.playVideo();
+      } catch {
+        this.startSynthFallback();
+      }
+    } else {
+      this.initYouTubePlayer();
+    }
+
+    // If YouTube hasn't begun playing within 4.5s (e.g., offline or blocked), start gentle fallback
+    clearTimeout(this.fallbackCheckTimer);
+    this.fallbackCheckTimer = window.setTimeout(() => {
+      if (this.wantPlay && !this.ytPlaying) {
+        this.startSynthFallback();
+      }
+    }, 4500);
   }
 
   stop() {
+    this.wantPlay = false;
     this.isPlaying = false;
-    if (this.timer) {
-      clearInterval(this.timer);
-      this.timer = null;
+    clearTimeout(this.fallbackCheckTimer);
+    this.stopSynthFallback();
+
+    if (this.ytPlayer && this.ytReady) {
+      try {
+        this.ytPlayer.pauseVideo();
+      } catch {
+        // ignore
+      }
     }
+    this.ytPlaying = false;
   }
 
   toggle() {
@@ -99,40 +201,72 @@ class RomanticAudioEngine {
     return true;
   }
 
-  tick() {
-    if (!this.isPlaying) return;
-    const chordIdx = Math.floor(this.step / 4) % this.chords.length;
-    const beatInBar = this.step % 4;
-    const chord = this.chords[chordIdx];
+  // Soft 6/8 acoustic fallback in Ab major (only used if YouTube cannot stream)
+  startSynthFallback() {
+    if (this.synthTimer) return;
+    if (!this.ensureAudioContext()) return;
+    this.tickSynth();
+    this.synthTimer = window.setInterval(() => this.tickSynth(), 440);
+  }
 
-    if (beatInBar === 0) {
-      // Soft rolled warm pad chord
-      chord.forEach((f, i) => {
-        this.playNote(f, i * 0.09, 3.8, 0.045, 'sine');
-      });
+  stopSynthFallback() {
+    if (this.synthTimer) {
+      clearInterval(this.synthTimer);
+      this.synthTimer = null;
     }
+  }
 
-    // Gentle piano melody note
-    const melNote = this.melody[this.step % this.melody.length];
-    if (beatInBar !== 3 || Math.random() > 0.35) {
-      this.playNote(melNote, 0.02, 1.9, 0.055, 'sine');
+  tickSynth() {
+    if (!this.wantPlay) return;
+    const barIdx = Math.floor(this.synthStep / 12) % this.chords.length;
+    const beatIn6 = this.synthStep % 6;
+    const chord = this.chords[barIdx];
+    const note = chord[this.arpeggioPattern[beatIn6]];
+
+    if (beatIn6 === 0) {
+      this.playNote(chord[0] / 2, 0, 2.4, 0.055, 'sine');
     }
+    this.playNote(note, 0, 1.35, 0.05, 'triangle');
+    this.synthStep++;
+  }
 
-    this.step++;
+  playNote(freq, startOffset, duration, volume = 0.08, type = 'sine') {
+    if (!this.ctx || !this.masterGain) return;
+    const now = this.ctx.currentTime + startOffset;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    const filter = this.ctx.createBiquadFilter();
+
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(1500, now);
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(volume, now + 0.04);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.masterGain);
+
+    osc.start(now);
+    osc.stop(now + duration + 0.05);
   }
 
   playCelebrationChime() {
-    if (!this.ensureContext()) return;
-    const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5];
+    if (!this.ensureAudioContext()) return;
+    const notes = [523.25, 659.25, 783.99, 1046.5];
     notes.forEach((f, i) => {
-      this.playNote(f, i * 0.09, 1.8, 0.11, 'sine');
+      this.playNote(f, i * 0.09, 1.4, 0.09, 'sine');
     });
   }
 
   playSoftPop() {
-    if (!this.ensureContext()) return;
-    this.playNote(440, 0, 0.25, 0.06, 'triangle');
+    if (!this.ensureAudioContext()) return;
+    this.playNote(440, 0, 0.22, 0.05, 'triangle');
   }
 }
 
-export const audioEngine = new RomanticAudioEngine();
+export const audioEngine = new PerfectMusicEngine();
