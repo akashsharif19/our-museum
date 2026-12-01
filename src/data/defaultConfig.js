@@ -36,86 +36,86 @@ export const DEFAULT_CONFIG = {
       id: 'hero-front',
       title: 'Us, Always',
       date: 'Our Favorite Photo',
-      caption: 'The smile I fall in love with every single morning.',
+      caption: 'The way you look at me makes every ordinary day feel like magic.',
       theme: 'couple-selfie',
-      customImage: null,
+      customImage: '/photos/hero-front.jpg',
     },
     {
       id: 'hero-back',
-      title: 'Midnight Rooftop',
-      date: 'Under City Lights',
-      caption: 'Talking until 3 AM like the rest of the world disappeared.',
+      title: 'Forever Begins',
+      date: 'Our Sacred Moment',
+      caption: 'Seeing your smile in the mirror was the happiest moment of my life.',
       theme: 'starry-night',
-      customImage: null,
+      customImage: '/photos/hero-back.jpg',
     },
     {
       id: 'left-1',
-      title: 'Golden Hour Walk',
+      title: 'By the Sea Breeze',
       date: 'Chapter I',
-      caption: 'When the whole sky turned rose-gold just for us.',
+      caption: 'Ocean wind, sandy shores, and my favorite person right beside me.',
       theme: 'sunset-beach',
-      customImage: null,
+      customImage: '/photos/left-1.jpg',
     },
     {
       id: 'left-2',
-      title: 'Coffee & Rain',
+      title: 'Coffee & Smiles',
       date: 'Chapter II',
-      caption: 'Two warm cups, one tiny table, endless laughter.',
+      caption: 'Mehndi on your hands, coffee nearby, and laughter that never stops.',
       theme: 'cafe-date',
-      customImage: null,
+      customImage: '/photos/left-2.jpg',
     },
     {
       id: 'left-3',
-      title: 'Autumn Park Bench',
+      title: 'Breeze by the Water',
       date: 'Chapter III',
-      caption: 'Falling leaves and your head resting on my shoulder.',
+      caption: 'A little flower in your hair and the brightest smile in the world.',
       theme: 'autumn-park',
-      customImage: null,
+      customImage: '/photos/left-3.jpg',
     },
     {
       id: 'left-4',
-      title: 'Under One Umbrella',
+      title: 'Safe in My Arms',
       date: 'Chapter IV',
-      caption: 'Even rainy evenings feel warm when you hold my arm.',
+      caption: 'Right here with your hands in mine is my favorite place on earth.',
       theme: 'rainy-umbrella',
-      customImage: null,
+      customImage: '/photos/left-4.jpg',
     },
     {
       id: 'right-1',
-      title: 'Ferris Wheel Lights',
+      title: 'Midnight Over the Water',
       date: 'Chapter V',
-      caption: 'At the very top of the wheel, looking only at you.',
+      caption: 'Quiet night lights shimmering on the water while we talked for hours.',
       theme: 'ferris-wheel',
-      customImage: null,
+      customImage: '/photos/right-1.jpg',
     },
     {
       id: 'right-2',
-      title: 'Dancing in Fairy Lights',
+      title: 'Coffee Shop Stories',
       date: 'Chapter VI',
-      caption: 'No music needed — just your hand in mine.',
+      caption: 'Cozy corner table, warm coffee aroma, and endless little conversations.',
       theme: 'fairy-dance',
-      customImage: null,
+      customImage: '/photos/right-2.jpg',
     },
     {
       id: 'right-3',
-      title: 'Polaroid Summer',
+      title: 'Endless Green Skies',
       date: 'Chapter VII',
-      caption: 'Sun-kissed cheeks and the happiest afternoon of my life.',
+      caption: 'Wide open fields, soft clouds above, and a heart full of peace with you.',
       theme: 'polaroid-summer',
-      customImage: null,
+      customImage: '/photos/right-3.jpg',
     },
     {
       id: 'right-4',
-      title: 'Cozy Winter Evening',
+      title: 'Through Every Moment',
       date: 'Chapter VIII',
-      caption: 'Snow outside the window, home right next to me.',
+      caption: 'No matter what life brings, holding onto each other makes everything okay.',
       theme: 'winter-window',
-      customImage: null,
+      customImage: '/photos/right-4.jpg',
     },
   ],
 };
 
-const STORAGE_KEY = 'our-museum-config-v2';
+const STORAGE_KEY = 'our-museum-config-v3';
 
 export function loadConfig() {
   try {
@@ -194,7 +194,9 @@ function mergeConfig(base, override) {
   if (Array.isArray(override.exhibits)) {
     merged.exhibits = base.exhibits.map((ex) => {
       const found = override.exhibits.find((o) => o.id === ex.id);
-      return found ? { ...ex, ...found } : { ...ex };
+      return found
+        ? { ...ex, ...found, customImage: found.customImage || ex.customImage }
+        : { ...ex };
     });
   } else {
     merged.exhibits = base.exhibits.map((e) => ({ ...e }));
