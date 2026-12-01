@@ -58,10 +58,11 @@ function createBlendedFaceTexture(faceUrl, skinHex) {
     octx.restore();
 
     // Composite onto front (+Z) of equirectangular sphere (u = 0.25 -> cx = 256)
-    const drawW = 280;
-    const drawH = 290;
+    // Using 1:1 draw dimensions so 1:1 Pixar face crops have zero aspect distortion!
+    const drawW = 286;
+    const drawH = 286;
     const cx = W * 0.25;
-    const cy = H * 0.51;
+    const cy = H * 0.505;
     ctx.drawImage(off, cx - drawW / 2, cy - drawH / 2, drawW, drawH);
 
     texture.needsUpdate = true;

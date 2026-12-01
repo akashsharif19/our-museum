@@ -17,8 +17,8 @@ export const DEFAULT_CONFIG = {
   yesFinalMessage: 'forever starts now ❤️',
   kissPromptSuffix: 'wants to kiss you',
   boyAvatar: {
-    skin: '#dfa382',
-    hair: '#1b1716',
+    skin: '#e7a680',
+    hair: '#241c17',
     shirtBody: '#f7f5f2',
     shirtSleeves: '#e59aa8',
     pants: '#222226',
@@ -26,8 +26,8 @@ export const DEFAULT_CONFIG = {
     faceImage: '/photos/face-akash.jpg',
   },
   girlAvatar: {
-    skin: '#f2b99b',
-    hair: '#1a1514',
+    skin: '#f1ba9b',
+    hair: '#2b1e18',
     top: '#e79aa9',
     pants: '#f3f1ed',
     shoes: '#f6f6f8',
@@ -117,7 +117,7 @@ export const DEFAULT_CONFIG = {
   ],
 };
 
-const STORAGE_KEY = 'our-museum-config-v5';
+const STORAGE_KEY = 'our-museum-config-v6';
 
 export function loadConfig() {
   try {
